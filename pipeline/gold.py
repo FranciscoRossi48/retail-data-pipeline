@@ -5,8 +5,12 @@ Run on its own from the repository root:
 """
 # AI-assisted: drafted with Claude (Anthropic), reviewed and validated by the author.
 
-from pyspark.sql import DataFrame, Window
+from datetime import date
+
+from pyspark.sql import DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
+
+from pipeline.common import GOLD_DIR, SILVER_DIR, get_spark
 
 UNKNOWN_CUSTOMER_ID = -1
 
@@ -69,3 +73,67 @@ def build_dim_date(orders: DataFrame) -> DataFrame:
         # ISO day of week: 1 = Monday ... 7 = Sunday (Spark's dayofweek() starts on Sunday).
         ((F.dayofweek("date") + 5) % 7 + 1).alias("day_of_week"),
     )
+
+
+def build_fact_sales(orders: DataFrame, dim_product: DataFrame) -> DataFrame:
+    """One row per invoice line: sales and cancellations, with price and net revenue (#5, #6, #8)."""
+    sales = orders.filter(
+        F.col("line_type").isin("sale", "cancellation")  # adjustments and bad debt are not sales
+        & F.col("invoice_ts").isNotNull()                # unrecoverable dates are left out (#8)
+    )
+    # Left join: a line whose product is missing is kept (with null price) instead of
+    # silently disappearing; the data quality checks report it.
+    priced = sales.join(dim_product.select("stock_code", "unit_price"), "stock_code", "left")
+    return priced.select(
+        "invoice_no",
+        "stock_code",
+        F.coalesce("customer_id", F.lit(UNKNOWN_CUSTOMER_ID)).alias("customer_id"),
+        F.date_format("invoice_ts", "yyyyMMdd").cast("int").alias("date_key"),
+        "invoice_ts",
+        "quantity",
+        "unit_price",
+        # Negative for cancellations, so summing revenue gives net revenue.
+        (F.col("quantity") * F.col("unit_price")).cast("decimal(12,2)").alias("revenue"),
+        (F.col("line_type") == "cancellation").alias("is_cancellation"),
+    )
+
+
+def build_price_snapshot(dim_product: DataFrame, snapshot_date: date) -> DataFrame:
+    """Today's price of every product, to be appended to the price history (periodic snapshot)."""
+    return dim_product.select("stock_code", F.lit(snapshot_date).alias("snapshot_date"), "unit_price")
+
+
+def load_gold(spark: SparkSession, snapshot_date: date) -> None:
+    """Build the dimensional model from Silver and write it to the Gold layer."""
+    customers = spark.read.parquet(str(SILVER_DIR / "customers"))
+    products = spark.read.parquet(str(SILVER_DIR / "products"))
+    orders = spark.read.parquet(str(SILVER_DIR / "orders"))
+
+    dim_product = build_dim_product(products)
+    tables = {
+        "dim_customer": build_dim_customer(customers),
+        "dim_product": dim_product,
+        "dim_date": build_dim_date(orders),
+        "fact_sales": build_fact_sales(orders, dim_product),
+    }
+    # Full rebuild: re-running gives the same result (idempotent).
+    for name, df in tables.items():
+        df.write.mode("overwrite").parquet(str(GOLD_DIR / name))
+
+    # The price history must survive every run: one partition per snapshot date.
+    # Dynamic partition overwrite replaces only today's partition, so re-running the
+    # same day does not duplicate rows, and older snapshots are kept.
+    (
+        build_price_snapshot(dim_product, snapshot_date)
+        .write.mode("overwrite")
+        .option("partitionOverwriteMode", "dynamic")
+        .partitionBy("snapshot_date")
+        .parquet(str(GOLD_DIR / "fact_product_price_snapshot"))
+    )
+
+    for name in [*tables, "fact_product_price_snapshot"]:
+        print(f"gold.{name}: {spark.read.parquet(str(GOLD_DIR / name)).count()} rows")
+
+
+if __name__ == "__main__":
+    load_gold(get_spark("gold"), snapshot_date=date.today())
