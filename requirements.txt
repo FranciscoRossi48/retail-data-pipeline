@@ -1,0 +1,5 @@
+# Runtime: Spark 3.5 requires Java 17 (or 8/11) installed on the machine.
+pyspark==3.5.10
+
+# Testing
+pytest==8.4.2
