@@ -10,6 +10,7 @@ Run on its own from the repository root:
 # AI-assisted: drafted with Claude (Anthropic), reviewed and validated by the author.
 
 from pyspark.sql import DataFrame, SparkSession
+from pyspark.sql import Window
 from pyspark.sql import functions as F
 
 from pipeline.common import BRONZE_DIR, SILVER_DIR, get_spark
@@ -51,11 +52,48 @@ def clean_products(bronze: DataFrame) -> DataFrame:
     )
 
 
+ORDER_COLUMNS = ["InvoiceNo", "StockCode", "Quantity", "InvoiceDate", "CustomerID"]
+
+
+def clean_orders(bronze: DataFrame) -> DataFrame:
+    """Deduplicated, typed order lines with recovered dates and a line type (#4, #5, #8, #9)."""
+    orders = (
+        # Exact duplicates are load errors (#4). The subset ignores the audit columns,
+        # so a line delivered twice in two different files is also caught.
+        bronze.dropDuplicates(ORDER_COLUMNS)
+        .select(
+            F.trim("InvoiceNo").alias("invoice_no"),
+            F.upper(F.trim("StockCode")).alias("stock_code"),  # same as in products (#9)
+            F.trim("Quantity").cast("int").alias("quantity"),
+            # Explicit format; invalid dates (e.g. minute 90) become null instead of failing.
+            F.to_timestamp(F.trim("InvoiceDate"), "M/d/yyyy H:mm").alias("invoice_ts"),
+            F.trim("CustomerID").cast("int").alias("customer_id"),  # null = no customer (#6)
+        )
+    )
+
+    # An invoice is a single event: a missing date is taken from the other lines of the
+    # same invoice (#8). min() ignores nulls; if no line has a date, it stays null.
+    same_invoice = Window.partitionBy("invoice_no")
+    orders = orders.withColumn(
+        "invoice_ts", F.coalesce("invoice_ts", F.min("invoice_ts").over(same_invoice))
+    )
+
+    # What kind of line this is (#5). Order matters: the first true condition wins.
+    return orders.withColumn(
+        "line_type",
+        F.when(F.col("invoice_no").startswith("C"), "cancellation")
+        .when(F.col("invoice_no").startswith("A"), "bad_debt")
+        .when(F.col("quantity") < 0, "adjustment")  # negative without C: stock adjustment
+        .otherwise("sale"),
+    )
+
+
 def load_silver(spark: SparkSession) -> None:
     """Read each Bronze table, clean it and write it to the Silver layer."""
     steps = {
         "customers": clean_customers,
         "products": clean_products,
+        "orders": clean_orders,
     }
     for name, clean in steps.items():
         silver = clean(spark.read.parquet(str(BRONZE_DIR / name)))

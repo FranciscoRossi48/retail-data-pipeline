@@ -67,7 +67,7 @@ erDiagram
 
 | Table | Grain | Rows (approx.) | Load |
 |---|---|---|---|
-| `fact_sales` | One invoice line | ~531k | Hourly, append new orders |
+| `fact_sales` | One invoice line | 535,141 | Hourly, append new orders |
 | `fact_product_price_snapshot` | One product per daily load | ~4k per day | Daily, append |
 | `dim_customer` | One customer (+ Unknown member) | 4,373 | Daily, overwrite |
 | `dim_product` | One product | 3,958 | Daily, overwrite |
