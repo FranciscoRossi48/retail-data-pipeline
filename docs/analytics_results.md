@@ -92,3 +92,7 @@ products never sold included with 0 units).
   snapshot. Once the daily load has run for a month, the query returns the answer without changes.
 - Alternative definitions considered: percentage drop instead of absolute (favours cheap items), or peak-to-latest
   within the month. Both are small changes to the last two steps of the query.
+
+---
+
+*AI-assisted: drafted with Claude (Anthropic), reviewed and validated by the author.*

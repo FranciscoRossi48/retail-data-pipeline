@@ -168,3 +168,7 @@ Current result: all checks pass.
 - **Distribution**: share of sales without customer, share of cancellations and price range compared with history.
 - **Write-audit-publish**: run the ERROR checks *before* the new data becomes visible to consumers (e.g. on an
   Iceberg branch that is published only when the checks pass), instead of after writing as done here.
+
+---
+
+*AI-assisted: drafted with Claude (Anthropic), reviewed and validated by the author.*

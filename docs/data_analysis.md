@@ -121,3 +121,7 @@ cannot be determined, and the 133,358 regular sale lines without customer cannot
 
 The decisions taken for each issue, and the assumptions behind them, are documented in
 [`data_model.md`](data_model.md).
+
+---
+
+*AI-assisted: drafted with Claude (Anthropic), reviewed and validated by the author.*
