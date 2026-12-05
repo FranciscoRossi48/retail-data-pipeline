@@ -8,7 +8,7 @@ The Gold layer is a Kimball star schema, queried with Spark SQL to answer four b
 |---|---|---|
 | **Bronze** | Raw CSV data, every column as string, plus audit columns (`_source_file`, `_ingested_at`) | `customers`, `products`, `orders` |
 | **Silver** | Typed and cleaned data, same shape as the source (trimmed, deduplicated, invalid values handled) | `customers`, `products`, `orders` |
-| **Gold** | Star schema: one row per invoice line, conformed dimensions and a daily price snapshot | `dim_customer`, `dim_product`, `dim_date`, `fact_sales`, `fact_price_snapshot` |
+| **Gold** | Star schema: one row per invoice line, conformed dimensions and a daily price snapshot | `dim_customer`, `dim_product`, `dim_date`, `fact_sales`, `fact_product_price_snapshot` |
 
 All layers are stored as Parquet under `data/lake/`.
 

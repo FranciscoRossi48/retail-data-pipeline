@@ -60,7 +60,7 @@ This is the same idea as `--snapshot-date` today.
 | `dim_customer`, `dim_product` | Overwrite | Daily: `MERGE` by natural key (SCD type 1, see section 5) |
 | `dim_date` | Generated from the data | Generated once for a fixed range (e.g. 2010–2035) |
 | `fact_sales` | Overwrite | **Overwrite the `invoice_date` partitions** touched by the new orders |
-| `fact_price_snapshot` | Partition of the day | Same, already incremental: one partition per day |
+| `fact_product_price_snapshot` | Partition of the day | Same, already incremental: one partition per day |
 
 **Why overwrite partitions instead of appending to the fact table:** an append is not idempotent: if the
 same hourly file is loaded twice, every line is duplicated. Rebuilding the whole partition of each
@@ -105,7 +105,7 @@ with DAG("retail_hourly", schedule="@hourly", start_date=datetime(2026, 12, 1), 
   re-mapped later: once the dimension row arrives, the join works. The daily DAG then rebuilds the
   `fact_sales` partitions that have lines without price, so their revenue is filled in.
 - **Price at the time of the sale.** Today `fact_sales` uses the product's current price, because the
-  source has no price history. Once `fact_price_snapshot` has accumulated days, revenue should use the
+  source has no price history. Once `fact_product_price_snapshot` has accumulated days, revenue should use the
   price valid on the invoice date (join on `stock_code` and date), so a price change does not rewrite the
   revenue of past sales.
 - **Customer country changes (SCD).** `dim_customer` is type 1 (one current country). If the business
