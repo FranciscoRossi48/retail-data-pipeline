@@ -1,4 +1,4 @@
-"""Run the whole pipeline in order: Bronze -> Silver -> Gold.
+"""Run the whole pipeline in order: Bronze -> Silver -> Gold -> data quality checks.
 
 From the repository root:
     python -m pipeline.run                           # snapshot date = today
@@ -13,6 +13,7 @@ from datetime import date
 from pipeline.bronze import load_bronze
 from pipeline.common import get_spark
 from pipeline.gold import load_gold
+from pipeline.quality import run_quality_checks
 from pipeline.silver import load_silver
 
 
@@ -31,6 +32,7 @@ def main() -> None:
         ("bronze", lambda: load_bronze(spark)),
         ("silver", lambda: load_silver(spark)),
         ("gold", lambda: load_gold(spark, args.snapshot_date)),
+        ("quality", lambda: run_quality_checks(spark)),
     ]
     try:
         for name, step in steps:

@@ -140,3 +140,31 @@ re-run without data loss.
 | 9 | `StockCode` is trimmed and upper-cased in both orders and products; all text columns are trimmed | Without it, 105 order codes have no matching product |
 | 10 | December 2011 is partial | No analysis depends on it; documented only |
 | 11 | Country values are kept as received (`EIRE`, `RSA`, `Unspecified`, `European Community`) | Normalisation is not required and does not change the rankings; possible improvement: ISO-3166 mapping |
+
+## 6. Data quality checks
+
+Implemented in [`pipeline/quality.py`](../pipeline/quality.py) and run after the Gold layer as the last pipeline step.
+Each check returns the offending rows, so a failure can be inspected directly.
+
+- **ERROR**: the model itself is wrong; the run fails (non-zero exit code), so the scheduler raises an alert.
+- **WARN**: the data needs attention but the model is still usable; the run continues and the rows are reported.
+
+| Severity | Check | Why |
+|---|---|---|
+| ERROR | Duplicated key in `dim_customer`, `dim_product`, `dim_date` | A duplicated dimension row multiplies revenue in every join |
+| ERROR | `fact_sales.date_key` missing in `dim_date` | `dim_date` is generated from the same data: a gap means a bug |
+| WARN | `fact_sales.stock_code` missing in `dim_product` | Late-arriving product (orders arrive hourly, products daily): the line is kept with no price until the next product load |
+| WARN | `fact_sales.customer_id` missing in `dim_customer` | Late-arriving customer |
+| WARN | Order lines with an unrecoverable date | Excluded from `fact_sales` (#8) |
+| WARN | Values that cannot be cast (`Quantity`, `CustomerID`, `UnitPrice`) | `cast()` returns null instead of failing: without this check the value would be lost silently |
+| WARN | Non-standard `StockCode` not yet classified | May be a new service code that should be added to the `is_product = false` list |
+
+Current result: all checks pass.
+
+**Proposed for production** (they need the history of previous runs, so they are not implemented here):
+
+- **Volume**: rows loaded per hour within a band around the same hour of previous weeks (detects missing or duplicated files).
+- **Freshness**: alert if no new `orders` file has arrived within the expected interval.
+- **Distribution**: share of sales without customer, share of cancellations and price range compared with history.
+- **Write-audit-publish**: run the ERROR checks *before* the new data becomes visible to consumers (e.g. on an
+  Iceberg branch that is published only when the checks pass), instead of after writing as done here.
