@@ -6,6 +6,8 @@ Run from the repository root:
 The "# %%" markers split the script into cells that can be run one by one
 in VS Code (interactive window), while it remains a plain Python script.
 """
+# AI-assisted: drafted with Claude (Anthropic), reviewed and validated by the author.
+
 # %% Setup
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F

@@ -3,6 +3,8 @@
 Run from the repository root:
     python analysis/02_profile_products.py
 """
+# AI-assisted: drafted with Claude (Anthropic), reviewed and validated by the author.
+
 # %% Setup
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
