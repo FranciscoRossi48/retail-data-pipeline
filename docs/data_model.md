@@ -54,7 +54,7 @@ erDiagram
         int    year
         int    month
         string year_month "yyyy-MM"
-        int    day_of_week
+        int    day_of_week "ISO: 1 = Monday"
     }
     FACT_PRODUCT_PRICE_SNAPSHOT {
         string  stock_code    FK
@@ -71,7 +71,7 @@ erDiagram
 | `fact_product_price_snapshot` | One product per daily load | ~4k per day | Daily, append |
 | `dim_customer` | One customer (+ Unknown member) | 4,373 | Daily, overwrite |
 | `dim_product` | One product | 3,958 | Daily, overwrite |
-| `dim_date` | One calendar day | ~375 | Generated from the order date range |
+| `dim_date` | One calendar day | 374 | Generated from the order date range |
 
 **Design choices**
 
