@@ -28,10 +28,34 @@ def clean_customers(bronze: DataFrame) -> DataFrame:
     )
 
 
+def clean_products(bronze: DataFrame) -> DataFrame:
+    """Typed products with a description-quality tier, used in Gold to pick one row per code (#1-#3)."""
+    trimmed_description = F.trim("Description")
+    products = bronze.select(
+        # Same normalisation as in orders, so that the codes match (#9).
+        F.upper(F.trim("StockCode")).alias("stock_code"),
+        # Empty descriptions are treated like missing ones.
+        F.when(trimmed_description != "", trimmed_description).alias("description"),
+        # Money as decimal, never double: exact values, no binary rounding errors.
+        F.trim("UnitPrice").cast("decimal(12,2)").alias("unit_price"),
+    )
+    description = F.col("description")
+    return products.withColumn(
+        "description_tier",
+        # 1 = upper case with at least one letter (regular catalogue entry)
+        # 2 = any other description (manual notes such as "damaged", "?")
+        # 3 = no description
+        F.when(description.isNull(), 3)
+        .when((description == F.upper(description)) & description.rlike("[A-Z]"), 1)
+        .otherwise(2),
+    )
+
+
 def load_silver(spark: SparkSession) -> None:
     """Read each Bronze table, clean it and write it to the Silver layer."""
     steps = {
         "customers": clean_customers,
+        "products": clean_products,
     }
     for name, clean in steps.items():
         silver = clean(spark.read.parquet(str(BRONZE_DIR / name)))

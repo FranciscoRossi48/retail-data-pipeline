@@ -41,6 +41,7 @@ All files were read with every column as string, so that type conversion could n
 | Check | Result |
 |---|---|
 | Distinct StockCode | 3,965 for 5,635 rows: **1,315 codes have 2 to 8 rows** |
+| StockCode case | 7 codes appear in two letter cases (`72803B` / `72803b`): **3,958 distinct codes once upper-cased**; the lower-case variant carries the catalogue description |
 | Codes with more than one distinct price | 1,314 |
 | Null Description | 960 |
 | Lower/mixed-case Description | 577 (`check`, `damaged`, `found`, `wrongly coded 23343`, `ebay`, `?` ...) |

@@ -70,7 +70,7 @@ erDiagram
 | `fact_sales` | One invoice line | ~531k | Hourly, append new orders |
 | `fact_product_price_snapshot` | One product per daily load | ~4k per day | Daily, append |
 | `dim_customer` | One customer (+ Unknown member) | 4,373 | Daily, overwrite |
-| `dim_product` | One product | 3,965 | Daily, overwrite |
+| `dim_product` | One product | 3,958 | Daily, overwrite |
 | `dim_date` | One calendar day | ~375 | Generated from the order date range |
 
 **Design choices**
@@ -94,11 +94,11 @@ erDiagram
 `orders` has no price and `products` has several undated rows per code. Each product row is ranked by how
 trustworthy its description is, and the best row per code is kept:
 
-| Tier | Condition | Codes whose best row is in this tier |
+| Tier | Condition | Codes whose best row is in this tier (codes upper-cased) |
 |---|---|---|
-| 1 | Upper-case description containing at least one letter | 3,796 (95.7%) |
-| 2 | Any other non-empty description | 54 (1.4%) |
-| 3 | Null description (`description` set to `Unknown`) | 115 (2.9%) |
+| 1 | Upper-case description containing at least one letter | 3,796 (95.9%) |
+| 2 | Any other non-empty description | 52 (1.3%) |
+| 3 | Null description (`description` set to `Unknown`) | 110 (2.8%) |
 
 - Ties within a tier are broken by the **highest price**. The choice is arbitrary but deterministic, and description and
   price always come from the same source row.
