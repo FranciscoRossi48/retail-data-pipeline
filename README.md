@@ -19,6 +19,7 @@ All layers are stored as Parquet under `data/lake/`.
 | [`docs/data_analysis.md`](docs/data_analysis.md) | Profiling of the source files: findings, issues and how each one is handled |
 | [`docs/data_model.md`](docs/data_model.md) | Gold model (Mermaid diagram), grain, keys, design decisions and data quality checks |
 | [`docs/analytics_results.md`](docs/analytics_results.md) | Results of the four analytic queries and their interpretation |
+| [`docs/production.md`](docs/production.md) | How it would run in production: incremental loads, Iceberg, Airflow, monitoring, CI/CD |
 
 ## Prerequisites
 
