@@ -119,8 +119,8 @@ docs/           Documentation
 
 ## Use of AI tools
 
-The exercise allows AI tools if their use is indicated. I used **Claude (Anthropic)** as an
-assistant throughout the exercise, and every file where it was used says so:
+I used **Claude (Anthropic)** as an assistant throughout this project, and every file where it
+was used says so:
 
 - **Code** (`pipeline/`, `tests/`, `analysis/`, `queries/`): a comment at the top of each file,
   `AI-assisted: drafted with Claude (Anthropic), reviewed and validated by the author.`
